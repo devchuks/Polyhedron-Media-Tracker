@@ -75,13 +75,20 @@ export const syncVndbOnOpen = ownerId => {
           const store = useMediaStore.getState();
           if (plan.media && plan.log) await store.saveMediaWithLog(plan.media, 'vn', plan.log);
           else if (plan.media) await store.saveMediaItem(plan.media, 'vn');
+          else if (link.unsynced?.[entry.id] && localItem) await store.pushLocalRecordToCloud('vn', key);
           if (plan.logUpdate) store.updateDiaryLog(plan.logUpdate.log_id, plan.logUpdate.patch);
           if (plan.media || plan.log || plan.logUpdate) applied += 1;
           link.entries = { ...(link.entries || {}), [entry.id]: plan.snapshot };
+          if (link.unsynced?.[entry.id]) {
+            link.unsynced = { ...link.unsynced };
+            delete link.unsynced[entry.id];
+          }
           if (!blocked) cursor = Math.max(cursor, Number(entry.lastmod) || 0);
         } catch (error) {
           failed += 1;
           blocked = true; // Do not move the cursor past a change that has not been saved.
+          // Saved locally but not to the cloud: re-upload it when this entry is seen again.
+          link.unsynced = { ...(link.unsynced || {}), [entry.id]: true };
           console.error(`VNDB sync could not save ${entry.vn?.title || entry.id}:`, error);
         }
       }

@@ -8,6 +8,7 @@
 /.vite/
 /test/
 /tests/
+/test-support/
 *.test.js
 *.test.jsx
 *.spec.js

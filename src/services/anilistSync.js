@@ -52,12 +52,19 @@ const applyEntries = async (ownerId, link, items, { createHistory }) => {
       const store = useMediaStore.getState();
       if (plan.media && plan.log) await store.saveMediaWithLog(plan.media, type, plan.log);
       else if (plan.media) await store.saveMediaItem(plan.media, type);
+      else if (link.unsynced?.[entry.id] && localItem) await store.pushLocalRecordToCloud(type, key);
       if (plan.logUpdate) store.updateDiaryLog(plan.logUpdate.log_id, plan.logUpdate.patch);
       if (plan.media || plan.log || plan.logUpdate) applied += 1;
       link.entries = { ...(link.entries || {}), [entry.id]: plan.snapshot };
+      if (link.unsynced?.[entry.id]) {
+        link.unsynced = { ...link.unsynced };
+        delete link.unsynced[entry.id];
+      }
       if (firstFailure[type] === undefined) cursor[type] = Math.max(Number(cursor[type]) || 0, Number(entry.updatedAt) || 0);
     } catch (error) {
       failed += 1;
+      // Saved locally but not to the cloud: re-upload it when this entry is seen again.
+      link.unsynced = { ...(link.unsynced || {}), [entry.id]: true };
       if (firstFailure[type] === undefined) firstFailure[type] = Number(entry.updatedAt) || 0;
       console.error(`AniList sync could not save ${entry.media?.title?.romaji || entry.mediaId}:`, error);
     }

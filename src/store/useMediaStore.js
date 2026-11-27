@@ -28,10 +28,26 @@ const freshMediaState = () => Object.fromEntries(Object.keys(initialMediaState).
 let authGeneration = 0;
 const cloudMutationQueue = createKeyedQueue();
 const hydrationFlights = createSingleFlight();
-const queueMediaMutation = (mediaKey, operation) => cloudMutationQueue.enqueue(`media:${mediaKey}`, operation);
+// Queued cloud writes run later, so each is bound to the account that made the change: a logout or
+// a different sign-in before it runs must never write one owner's change into another account.
+// Guest and signed-out changes are never sent to the cloud.
+const ownerBoundMutation = operation => {
+  const state = useMediaStore.getState();
+  const owner = state.authMode === 'admin' ? state.ownerId : null;
+  return async () => {
+    if (!owner) return undefined;
+    const current = useMediaStore.getState();
+    const { data } = await supabase.auth.getSession();
+    if (current.authMode !== 'admin' || current.ownerId !== owner || data?.session?.user?.id !== owner) {
+      throw new Error('The signed-in account changed before this change reached the cloud.');
+    }
+    return operation();
+  };
+};
+const queueMediaMutation = (mediaKey, operation) => cloudMutationQueue.enqueue(`media:${mediaKey}`, ownerBoundMutation(operation));
 const queueLogMutation = (log, operation) => cloudMutationQueue.enqueue(
   log?.media_key ? `media:${log.media_key}` : `log:${String(log?.log_id ?? log)}`,
-  operation,
+  ownerBoundMutation(operation),
 );
 const nextStorageEpoch = current => Math.max(Date.now(), (Number(current) || 0) + 1);
 const browserLocalStorage = () => typeof window !== 'undefined' ? window.localStorage : null;
@@ -583,8 +599,9 @@ export const useMediaStore = create(
 
       syncItemToCloud: async (item, category) => {
         if (get().authMode !== 'admin') return;
+        if (!item) return;
         const { data } = await supabase.auth.getUser();
-        if (!data?.user || !item) return;
+        if (!data?.user) throw new Error('No authenticated user');
         const { error } = await supabase.rpc('upsert_user_media', {
           p_media: mediaCloudRow(item, category, data.user.id),
         });
@@ -592,8 +609,9 @@ export const useMediaStore = create(
       },
       patchItemInCloud: async (identity, category, updates) => {
         if (get().authMode !== 'admin') return;
+        if (identity === null || identity === undefined) return;
         const { data } = await supabase.auth.getUser();
-        if (!data?.user || identity === null || identity === undefined) return;
+        if (!data?.user) throw new Error('No authenticated user');
         const { error } = await supabase.rpc('patch_user_media', {
           p_media_key: mediaKeyFor(identity, category),
           p_updates: updates,
@@ -615,7 +633,7 @@ export const useMediaStore = create(
       syncLogToCloud: async (log) => {
         if (get().authMode !== 'admin') return;
         const { data } = await supabase.auth.getUser();
-        if (!data?.user) return;
+        if (!data?.user) throw new Error('No authenticated user');
         const canonical = canonicalizeLog(log);
         const { error } = await supabase.rpc('upsert_user_log', {
           p_log: { ...canonical, user_id: data.user.id, updated_at: new Date(canonical.updatedAt || Date.now()).toISOString() },
@@ -784,6 +802,17 @@ export const useMediaStore = create(
             console.error('Supabase provider metadata sync error:', error);
             useUIStore.getState().addToast('Provider details updated locally but did not sync to the cloud.', 'error');
           });
+        }
+      },
+
+      // Re-uploads a local record and its diary entries after an earlier cloud save failed. Used by the
+      // AniList/Letterboxd/VNDB retries, where the local copy is already current and plans no change.
+      pushLocalRecordToCloud: async (category, mediaKey) => {
+        const item = get().media[category]?.find(entry => entry.media_key === mediaKey);
+        if (!item) return;
+        await queueMediaMutation(mediaKey, () => get().syncItemToCloud(item, category));
+        for (const log of get().mediaLogs.filter(entry => entry.media_key === mediaKey)) {
+          await queueLogMutation(log, () => get().syncLogToCloud(log));
         }
       },
 

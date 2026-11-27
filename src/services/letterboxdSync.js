@@ -56,6 +56,7 @@ export const syncLetterboxdOnOpen = ownerId => {
     try {
       const entries = await fetchLetterboxdEntries(link.username);
       const seen = new Set(link.seen || []);
+      const unsynced = new Set(link.unsynced || []);
       const fresh = entries.filter(entry => entry.guid && !seen.has(entry.guid)).reverse(); // oldest first
       let applied = 0;
       let failed = 0;
@@ -72,15 +73,19 @@ export const syncLetterboxdOnOpen = ownerId => {
           const store = useMediaStore.getState();
           if (plan.media && plan.log) await store.saveMediaWithLog(plan.media, 'movies', plan.log);
           else if (plan.media) await store.saveMediaItem(plan.media, 'movies');
+          else if (unsynced.has(entry.guid) && localItem) await store.pushLocalRecordToCloud('movies', key);
           if (plan.logUpdate) store.updateDiaryLog(plan.logUpdate.log_id, plan.logUpdate.patch);
           if (plan.media || plan.log || plan.logUpdate) applied += 1;
           seen.add(entry.guid);
+          unsynced.delete(entry.guid);
         } catch (error) {
           failed += 1;
+          // Saved locally but not to the cloud: re-upload it when this entry is seen again.
+          unsynced.add(entry.guid);
           console.error(`Letterboxd sync could not save ${entry.title}:`, error);
         }
       }
-      writeLetterboxdLink(ownerId, { ...link, seen: [...seen], ...(applied ? { lastSyncedAt: Date.now() } : {}) });
+      writeLetterboxdLink(ownerId, { ...link, seen: [...seen], unsynced: [...unsynced], ...(applied ? { lastSyncedAt: Date.now() } : {}) });
       if (applied) useUIStore.getState().addToast(`Synced ${applied} film${applied === 1 ? '' : 's'} from Letterboxd.`, 'success');
       if (failed) useUIStore.getState().addToast('Some Letterboxd entries could not be saved; they will retry next time.', 'error');
       return { applied, failed };
