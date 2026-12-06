@@ -2,7 +2,9 @@
 
 Polyhedron is a universal media tracker for movies, TV shows, anime, manga, books, visual novels, games, and comics. It combines a personal library, discovery tools, detailed metadata, and a chronological activity diary in one responsive application.
 
-[Live application](https://project-polyhedron.netlify.app/) · [GitHub repository](https://github.com/devchuks/polyhedron-media-tracker)
+[Custom domain](https://polyhedronhq.tech/) · [Netlify site](https://project-polyhedron.netlify.app/) · [GitHub repository](https://github.com/devchuks/polyhedron-media-tracker)
+
+For domain ownership, routing, Guest data transfers, and the expiry procedure, see the [domain rollback runbook](DOMAIN_ROLLBACK.md).
 
 ![Polyhedron dashboard with in-progress media, recent additions, and diary activity](assets/readme/dashboard.png)
 

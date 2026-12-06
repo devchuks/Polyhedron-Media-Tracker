@@ -1,1 +1,11 @@
+# Keep the original browser storage reachable for a deliberate Guest backup.
+https://project-polyhedron.netlify.app/import guest-backup=:value   /index.html   200!
+
+# Use temporary redirects so this host can become primary again after the giveaway.
+# Existing static files stay same-origin for the backup page and already-open tabs.
+http://project-polyhedron.netlify.app/*       https://polyhedronhq.tech/:splat   302!
+https://project-polyhedron.netlify.app/       https://polyhedronhq.tech/         302!
+https://project-polyhedron.netlify.app/index.html  https://polyhedronhq.tech/    302!
+https://project-polyhedron.netlify.app/*      https://polyhedronhq.tech/:splat   302
+
 /*    /index.html   200
