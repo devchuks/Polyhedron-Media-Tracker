@@ -82,12 +82,12 @@ export const Gate = () => {
     >
       <div className="gate-catalog-scrim" aria-hidden="true" />
 
-      <div className="gate-panel my-auto shrink-0 max-w-md w-full bg-base-100 border border-base-300 rounded-none overflow-hidden flex flex-col motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in duration-500 relative z-10">
+      <div className="gate-panel my-auto shrink-0 max-w-[19rem] sm:max-w-md w-full bg-base-100 border border-base-300 rounded-none overflow-hidden flex flex-col motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in duration-500 relative z-10">
         
         {!showLoginForm && (
-          <div className="gate-masthead p-8 sm:p-10 bg-primary text-primary-content flex flex-col items-center text-center relative overflow-hidden">
+          <div className="gate-masthead p-6 sm:p-10 bg-primary text-primary-content flex flex-col items-center text-center relative overflow-hidden">
             <TesseractLogo paused={backdropPaused} theme={theme} />
-            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-widest mb-2 relative z-10 flex flex-col items-center gap-2">
+            <h1 className="text-xl sm:text-3xl font-black uppercase tracking-widest mb-2 relative z-10 flex flex-col items-center gap-2">
               <div className="flex items-center gap-2">Polyhedron<span className="w-3 h-5 bg-primary-content animate-pulse"></span></div>
               {showEnvironmentBadge && (
                 <span className="mt-1 border border-warning bg-warning/10 px-2 py-1 font-mono text-[9px] font-bold tracking-widest text-warning shadow-sm">
@@ -95,21 +95,21 @@ export const Gate = () => {
                 </span>
               )}
             </h1>
-            <p className="text-xs font-mono uppercase tracking-widest opacity-90 relative z-10 leading-relaxed">
+            <p className="text-[10px] sm:text-xs font-mono uppercase tracking-widest opacity-90 relative z-10 leading-relaxed">
 Unified media tracker. Log and keep track of movies, TV shows, games, anime, manga, visual novels, books and comics *catches breath* all_in_one_place.
             </p>
           </div>
         )}
 
         {/* Body Section */}
-        <div className="p-8 sm:p-10 flex flex-col gap-4">
+        <div className="p-6 sm:p-10 flex flex-col gap-4">
           {!showLoginForm ? (
-            <div className="flex flex-col gap-4 motion-safe:animate-in motion-safe:slide-in-from-left-4 motion-safe:fade-in duration-300">
-              <button onClick={() => handleGuestLogin()} className="flex items-center justify-center gap-2 w-full h-14 bg-primary hover:bg-primary/90 text-primary-content rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-sm transition-colors">
+            <div className="flex flex-col gap-3 sm:gap-4 motion-safe:animate-in motion-safe:slide-in-from-left-4 motion-safe:fade-in duration-300">
+              <button onClick={() => handleGuestLogin()} className="flex items-center justify-center gap-2 w-full h-12 sm:h-14 bg-primary hover:bg-primary/90 text-primary-content rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-xs sm:text-sm transition-colors">
                 <User className="w-5 h-5" />
                 Enter as Guest
               </button>
-              <button onClick={() => setShowLoginForm(true)} className="flex items-center justify-center gap-2 w-full h-14 bg-transparent border border-base-300 hover:border-primary hover:text-primary rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-sm transition-colors">
+              <button onClick={() => setShowLoginForm(true)} className="flex items-center justify-center gap-2 w-full h-12 sm:h-14 bg-transparent border border-base-300 hover:border-primary hover:text-primary rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-xs sm:text-sm transition-colors">
                 <LogIn className="w-5 h-5" />
                 Admin Login (no try am)
               </button>

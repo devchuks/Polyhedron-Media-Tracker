@@ -31,6 +31,7 @@ testfornow.env
 /.claude/
 /CLAUDE.md
 /project-docs/
+/DOMAIN_ROLLBACK.md
 
 # Supabase local CLI state and production recovery artifacts
 /.supabase/

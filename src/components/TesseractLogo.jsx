@@ -68,7 +68,7 @@ export const TesseractLogo = ({ paused, theme }) => {
   }, [paused, theme]);
 
   return (
-    <div className="gate-logo size-[5.25rem] sm:size-24 mb-4 relative z-10 text-primary-content" aria-hidden="true">
+    <div className="gate-logo size-16 mb-3 sm:size-24 sm:mb-4 relative z-10 text-primary-content" aria-hidden="true">
       <span className="gate-logo-orbit" />
       <canvas ref={canvas} width={TESSERACT_SIZE * RESOLUTION} height={TESSERACT_SIZE * RESOLUTION} className="relative size-full" />
     </div>

@@ -2,9 +2,7 @@
 
 Polyhedron is a universal media tracker for movies, TV shows, anime, manga, books, visual novels, games, and comics. It combines a personal library, discovery tools, detailed metadata, and a chronological activity diary in one responsive application.
 
-[Custom domain](https://polyhedronhq.tech/) · [Netlify site](https://project-polyhedron.netlify.app/) · [GitHub repository](https://github.com/devchuks/polyhedron-media-tracker)
-
-For domain ownership, routing, Guest data transfers, and the expiry procedure, see the [domain rollback runbook](DOMAIN_ROLLBACK.md).
+[Live application](https://polyhedronhq.tech/) · [GitHub repository](https://github.com/devchuks/polyhedron-media-tracker)
 
 ![Polyhedron dashboard with in-progress media, recent additions, and diary activity](assets/readme/dashboard.png)
 
@@ -14,7 +12,9 @@ For domain ownership, routing, Guest data transfers, and the expiry procedure, s
 - Search multiple media providers and explore trending titles, upcoming releases, creators, studios, publishers, and related works.
 - Keep library state and diary history distinct, with stable activity identities and precise season-level TV logging.
 - Use a curated, IndexedDB-backed Guest Mode or an authenticated cloud library with realtime synchronization and owner-scoped security.
-- Export and restore libraries, including supported legacy backups, and log supported activity through Telegram.
+- Keep the library in step with AniList, Letterboxd, and VNDB through one-way, idempotent syncs.
+- Export and restore libraries, import archives from other trackers, and log supported activity through Telegram.
+- Browse a live shelf of curated titles from the homepage and preview any of them before entering.
 
 ## Discovery and search
 
@@ -41,6 +41,10 @@ Explore pages connect media to creators, cast, studios, publishers, developers, 
 The Diary groups explicit activities by date. Stable entry identities allow separate same-day activities to coexist and be edited independently.
 
 ![Polyhedron Diary with dated movie, TV-season, and anime entries](assets/readme/diary.png)
+
+## Sync with other trackers
+
+Signed-in libraries can follow an AniList, Letterboxd, or VNDB account. Linking records the account's current entries as a starting point, and each later visit applies only what changed there: new titles, status and progress, ratings, dates, and a single diary entry per finish or review. Fixed diary identities make a repeated sync a no-op, and a review never overwrites one already written in Polyhedron. Letterboxd is read from its public RSS feed through a Supabase Edge Function; AniList and VNDB use their public APIs.
 
 ## Media providers
 
