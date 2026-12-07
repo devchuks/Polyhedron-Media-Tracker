@@ -4,6 +4,7 @@ import { confirmAction, useMediaStore, useUIStore } from '../store/useMediaStore
 import { AniListLink } from '../components/AniListLink';
 import { LetterboxdLink } from '../components/LetterboxdLink';
 import { VndbLink } from '../components/VndbLink';
+import { LibraryBackupControls } from '../components/LibraryBackupControls';
 import { apiRegistry } from '../services/apiRegistry';
 import { mediaKeyFor } from '../domain/mediaIdentity';
 
@@ -262,6 +263,14 @@ const Settings = () => {
       {store.authMode === 'admin' && <AniListLink />}
       {store.authMode === 'admin' && <LetterboxdLink />}
       {store.authMode === 'admin' && <VndbLink />}
+
+      {store.authMode === 'guest' && (
+        <section className="bg-base-100 border border-base-300 p-6 flex flex-col gap-3">
+          <h2 className="text-sm font-black uppercase tracking-widest">Guest library backup</h2>
+          <p className="text-xs font-mono text-base-content/70">Save your library and diary to a file or restore them in this browser.</p>
+          <div className="flex flex-wrap gap-2"><LibraryBackupControls /></div>
+        </section>
+      )}
 
       <div className="bg-base-100 border border-base-300 p-6 flex flex-col gap-4">
         <h2 className="text-sm font-black uppercase tracking-widest text-error">Danger Zone</h2>

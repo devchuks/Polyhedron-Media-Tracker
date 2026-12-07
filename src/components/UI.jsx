@@ -841,7 +841,7 @@ export const ToastContainer = () => {
   );
 };
 
-export const ImageWithFallback = ({ src, alt, className, fallbackText = "NO IMG" }) => {
+export const ImageWithFallback = ({ src, alt, className, fallbackText = "NO IMG", loading = "lazy" }) => {
   const [loadedSrc, setLoadedSrc] = useState(null);
   const [failedSrc, setFailedSrc] = useState(null);
   const imageSrc = normalizeImageUrl(src);
@@ -865,7 +865,7 @@ export const ImageWithFallback = ({ src, alt, className, fallbackText = "NO IMG"
         onLoad={() => setLoadedSrc(imageSrc)}
         onError={() => setFailedSrc(imageSrc)}
         className={`w-full h-full object-cover transition-opacity duration-500 ease-in-out ${loaded ? 'opacity-100' : 'opacity-0'} relative z-10 ${className}`}
-        loading="lazy"
+        loading={loading}
       />
     </div>
   );

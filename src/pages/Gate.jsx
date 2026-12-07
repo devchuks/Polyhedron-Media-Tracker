@@ -1,32 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { User, LogIn, ArrowLeft, ShieldAlert, Loader2, Eye, EyeOff, Palette } from 'lucide-react';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import { User, LogIn, ArrowLeft, ShieldAlert, Loader2, Eye, EyeOff, Palette, Pause, Play } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useMediaStore } from '../store/useMediaStore';
 import { supabase } from '../services/supabase';
 import { THEMES } from '../components/Layout';
+import { TesseractLogo } from '../components/TesseractLogo';
 import { appEnvironment, showEnvironmentBadge } from '../config/environment';
 
-const PolyhedronLogo = () => (
-  <div className="w-16 h-16 mb-4 relative z-10 flex items-center justify-center text-primary-content">
-    {/* Outer slow-spinning geometric shell */}
-    <svg viewBox="0 0 100 100" className="absolute w-full h-full stroke-current fill-transparent stroke-[1.5] animate-[spin_12s_linear_infinite]">
-      <polygon points="50,5 93,25 93,75 50,95 7,75 7,25" />
-      <line x1="50" y1="5" x2="50" y2="95" />
-      <line x1="7" y1="25" x2="93" y2="75" />
-      <line x1="7" y1="75" x2="93" y2="25" />
-    </svg>
-    {/* Inner fast-spinning reverse shape */}
-    <svg viewBox="0 0 100 100" className="absolute w-full h-full stroke-current fill-current opacity-20 stroke-[2] animate-[spin_8s_linear_infinite_reverse]">
-      <polygon points="50,15 80,50 50,85 20,50" />
-      <line x1="20" y1="50" x2="80" y2="50" />
-      <line x1="50" y1="15" x2="50" y2="85" />
-    </svg>
-    {/* Core pulsing diamond */}
-    <div className="w-3 h-3 bg-current rotate-45 animate-pulse shadow-[0_0_15px_currentColor]"></div>
-  </div>
-);
+const GateCatalog = lazy(() => import('../components/GateCatalog'));
 
 export const Gate = () => {
   const { setAuthMode } = useMediaStore();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
@@ -34,6 +19,18 @@ export const Gate = () => {
   const [showLoginForm, setShowLoginForm] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
+  const [isTitlePreviewOpen, setIsTitlePreviewOpen] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [motionOverride, setMotionOverride] = useState(null);
+  const motionPaused = motionOverride ?? reducedMotion;
+  const backdropPaused = motionPaused || showLoginForm || isThemeOpen || isTitlePreviewOpen;
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = event => setReducedMotion(event.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
 
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('theme');
@@ -67,30 +64,30 @@ export const Gate = () => {
     }
   };
 
-  const handleGuestLogin = async () => {
+  const handleGuestLogin = async (previewData) => {
     await supabase.auth.signOut();
+    if (previewData) {
+      navigate(`/media/${previewData.type}/${encodeURIComponent(previewData.id)}`, {
+        state: { previewData },
+      });
+    }
     await setAuthMode('guest');
   };
 
   return (
-    <div className="fixed inset-0 bg-base-200 flex flex-col items-center justify-center p-4 sm:p-8 font-sans overflow-y-auto z-50" style={{ overscrollBehavior: 'none' }}>
-      <style>{`
-        @keyframes slide-bg {
-          0% { background-position: 0px 0px; }
-          100% { background-position: 48px 48px; }
-        }
-      `}</style>
-      
-      {/* Subtle Circuit Board Background */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)', backgroundSize: '24px 24px', animation: 'slide-bg 6s linear infinite' }}></div>
-      <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, currentColor 1.5px, transparent 0)', backgroundSize: '48px 48px', animation: 'slide-bg 8s linear infinite reverse' }}></div>
-      
-      <div className="max-w-md w-full bg-base-100 border border-base-300 rounded-none shadow-xl overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-500 relative z-10">
+    <div
+      className="gate fixed inset-0 isolate bg-base-200 flex flex-col items-center p-4 pt-16 pb-16 sm:p-8 sm:pb-16 font-sans overflow-y-auto overscroll-none z-50"
+      data-motion-paused={backdropPaused}
+      data-login={showLoginForm}
+    >
+      <div className="gate-catalog-scrim" aria-hidden="true" />
+
+      <div className="gate-panel my-auto shrink-0 max-w-md w-full bg-base-100 border border-base-300 rounded-none overflow-hidden flex flex-col motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in duration-500 relative z-10">
         
         {!showLoginForm && (
-          <div className="p-8 sm:p-10 bg-primary text-primary-content flex flex-col items-center text-center relative overflow-hidden">
-            <PolyhedronLogo />
-            <h1 className="text-3xl font-black uppercase tracking-widest mb-2 relative z-10 flex flex-col items-center gap-2">
+          <div className="gate-masthead p-8 sm:p-10 bg-primary text-primary-content flex flex-col items-center text-center relative overflow-hidden">
+            <TesseractLogo paused={backdropPaused} theme={theme} />
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-widest mb-2 relative z-10 flex flex-col items-center gap-2">
               <div className="flex items-center gap-2">Polyhedron<span className="w-3 h-5 bg-primary-content animate-pulse"></span></div>
               {showEnvironmentBadge && (
                 <span className="mt-1 border border-warning bg-warning/10 px-2 py-1 font-mono text-[9px] font-bold tracking-widest text-warning shadow-sm">
@@ -107,8 +104,8 @@ Unified media tracker. Log and keep track of movies, TV shows, games, anime, man
         {/* Body Section */}
         <div className="p-8 sm:p-10 flex flex-col gap-4">
           {!showLoginForm ? (
-            <div className="flex flex-col gap-4 animate-in slide-in-from-left-4 fade-in duration-300">
-              <button onClick={handleGuestLogin} className="flex items-center justify-center gap-2 w-full h-14 bg-primary hover:bg-primary/90 text-primary-content rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-sm transition-colors">
+            <div className="flex flex-col gap-4 motion-safe:animate-in motion-safe:slide-in-from-left-4 motion-safe:fade-in duration-300">
+              <button onClick={() => handleGuestLogin()} className="flex items-center justify-center gap-2 w-full h-14 bg-primary hover:bg-primary/90 text-primary-content rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-sm transition-colors">
                 <User className="w-5 h-5" />
                 Enter as Guest
               </button>
@@ -118,7 +115,7 @@ Unified media tracker. Log and keep track of movies, TV shows, games, anime, man
               </button>
             </div>
           ) : (
-            <form onSubmit={handleAdminLogin} className="flex flex-col gap-4 animate-in slide-in-from-right-4 fade-in duration-300">
+            <form onSubmit={handleAdminLogin} className="flex flex-col gap-4 motion-safe:animate-in motion-safe:slide-in-from-right-4 motion-safe:fade-in duration-300">
               <button type="button" onClick={() => setShowLoginForm(false)} className="flex items-center justify-center h-8 px-3 bg-transparent hover:bg-base-200 text-base-content/60 hover:text-base-content rounded-none appearance-none font-mono font-bold uppercase tracking-widest text-[10px] self-start -ml-2 mb-2 transition-colors">
                 <ArrowLeft className="w-4 h-4 mr-1" /> Back
               </button>
@@ -152,11 +149,22 @@ Unified media tracker. Log and keep track of movies, TV shows, games, anime, man
         </div>
       </div>
 
+      {!showLoginForm && (
+        <button
+          type="button"
+          onClick={() => setMotionOverride(!motionPaused)}
+          aria-label={motionPaused ? 'Play background motion' : 'Pause background motion'}
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 grid size-11 place-items-center bg-base-100 border border-base-300 hover:border-primary hover:text-primary rounded-none shadow-xl cursor-pointer"
+        >
+          {motionPaused ? <Play className="size-4" /> : <Pause className="size-4" />}
+        </button>
+      )}
+
       {/* Theme Switcher */}
-      <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 z-20">
-        <div role="button" tabIndex={0} onClick={() => setIsThemeOpen(!isThemeOpen)} className="flex items-center justify-center w-10 h-10 bg-base-100 border border-base-300 hover:border-primary text-base-content/70 hover:text-primary rounded-none transition-colors appearance-none shadow-xl cursor-pointer relative z-[61]">
+      <div className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-20">
+        <button type="button" aria-label="Choose theme" aria-expanded={isThemeOpen} onClick={() => setIsThemeOpen(!isThemeOpen)} className="flex items-center justify-center size-11 bg-base-100 border border-base-300 hover:border-primary text-base-content/70 hover:text-primary rounded-none transition-colors appearance-none shadow-xl cursor-pointer relative z-[61]">
           <Palette className="w-4 h-4" />
-        </div>
+        </button>
         {isThemeOpen && (
           <>
             <div className="fixed inset-0 z-[50]" onClick={() => setIsThemeOpen(false)}></div>
@@ -176,6 +184,9 @@ Unified media tracker. Log and keep track of movies, TV shows, games, anime, man
         )}
       </div>
 
+      <Suspense fallback={null}>
+        <GateCatalog inactive={showLoginForm || isThemeOpen} onOpenEntry={handleGuestLogin} onPreviewChange={setIsTitlePreviewOpen} />
+      </Suspense>
     </div>
   );
 };

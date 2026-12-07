@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
+import { Navigate } from 'react-router-dom';
 import { confirmAction, useMediaStore, useUIStore } from '../store/useMediaStore';
 import { apiRegistry } from '../services/apiRegistry';
-import { Loader2, Check, X, Edit3, Save, Terminal, Play, Upload, FileJson, ChevronUp, ChevronDown, Plus, ShieldAlert, Archive, FileSpreadsheet, FileCode2, AlertTriangle } from 'lucide-react';
+import { Loader2, Check, X, Edit3, Save, Terminal, Play, Upload, FileJson, ChevronUp, ChevronDown, Plus, Archive, FileSpreadsheet, FileCode2, AlertTriangle } from 'lucide-react';
 import { ImageWithFallback, getSubtype } from '../components/UI';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { createBackup } from '../domain/backup';
+import { LibraryBackupControls } from '../components/LibraryBackupControls';
 import { executeTvSeasonCompletion } from '../domain/tvWorkflow';
 import { diaryActionForType } from '../domain/activityLifecycle';
 import { mediaKeyFor } from '../domain/mediaIdentity';
@@ -514,7 +515,12 @@ const QueueItem = ({ item, globalIndex, totalCount }) => {
 };
 
 export const ImportTerminal = () => {
-  const { authMode, importQueue, addImportBatch, addManualImportItem, updateImportItem, media, mediaLogs, restoreBackup, saveMediaWithLog, saveMediaItem, removeImportItem, isAutoProcessing, setIsAutoProcessing, isBatchCommitting, setIsBatchCommitting, clearImportQueue, clearPendingImportQueue, autoSearchOnTypeSelect, setAutoSearchOnTypeSelect } = useMediaStore();
+  const isAdmin = useMediaStore(state => state.authMode === 'admin');
+  return isAdmin ? <AdminImportTerminal /> : <Navigate to="/settings" replace />;
+};
+
+const AdminImportTerminal = () => {
+  const { importQueue, addImportBatch, addManualImportItem, updateImportItem, media, saveMediaWithLog, saveMediaItem, removeImportItem, isAutoProcessing, setIsAutoProcessing, isBatchCommitting, setIsBatchCommitting, clearImportQueue, clearPendingImportQueue, autoSearchOnTypeSelect, setAutoSearchOnTypeSelect } = useMediaStore();
   const [jsonInput, setJsonInput] = useState('');
   const [error, setError] = useState('');
   const [autoProgress, setAutoProgress] = useState({ current: 0, total: 0 });
@@ -522,7 +528,6 @@ export const ImportTerminal = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [isReadySectionOpen, setIsReadySectionOpen] = useState(true);
   const [isManualFormOpen, setIsManualFormOpen] = useState(false);
-  const [isRestoring, setIsRestoring] = useState(false);
   const [externalPreview, setExternalPreview] = useState(null);
   const [externalError, setExternalError] = useState('');
   const [isParsingExternal, setIsParsingExternal] = useState(false);
@@ -532,7 +537,6 @@ export const ImportTerminal = () => {
   const listRef = useRef(null);
 
   const yoinkFileRef = useRef(null);
-  const restoreFileRef = useRef(null);
   const externalFileRef = useRef(null);
   const readyItems = importQueue.filter(item => item.ready_to_commit);
   const pendingItems = importQueue.filter(item => !item.ready_to_commit);
@@ -541,33 +545,6 @@ export const ImportTerminal = () => {
     estimateSize: () => 180,
     overscan: 5,
   });
-
-  if (authMode !== 'admin' && authMode !== 'guest') {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh] animate-in fade-in">
-        <div className="text-center font-mono text-error uppercase tracking-widest flex flex-col items-center gap-4 border border-error/30 bg-error/5 p-10">
-          <ShieldAlert className="w-12 h-12" />
-          <h2 className="text-lg font-bold">403 - Restricted Access</h2>
-          <p className="text-[10px] opacity-70">Choose Guest mode or sign in before using the Import Terminal.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const handleExportLibrary = () => {
-    const backup = createBackup(media, mediaLogs);
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
-    const a = document.createElement('a');
-    a.href = dataStr; a.download = `polyhedron_full_library_backup_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-  };
-
-  const handleExportQueue = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(importQueue, null, 2));
-    const a = document.createElement('a');
-    a.href = dataStr; a.download = `polyhedron_queue_backup_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-  };
 
   const handleYoinkFile = (e) => {
     const file = e.target.files[0];
@@ -691,35 +668,6 @@ export const ImportTerminal = () => {
     setIsManualFormOpen(false);
   };
 
-  const handleRestoreFile = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIsRestoring(true);
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      
-      if (parsed.media && parsed.mediaLogs) {
-        const confirmed = await confirmAction({
-          title: 'Restore backup?',
-          message: 'This overwrites your current library and diary with the backup file.',
-          confirmLabel: 'Restore',
-        });
-        if (confirmed) {
-          await restoreBackup(parsed);
-          useUIStore.getState().addToast('Library restored from backup.', 'success');
-        }
-      } else {
-        useUIStore.getState().addToast('Invalid backup file: it has no media or diary data.', 'error');
-      }
-    } catch (err) {
-      useUIStore.getState().addToast(`Import failed: ${err.message}. Make sure the file is fully downloaded to this device.`, 'error');
-    } finally {
-      setIsRestoring(false);
-      e.target.value = null;
-    }
-  };
-
   const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
 
@@ -803,23 +751,12 @@ export const ImportTerminal = () => {
     <div className="p-4 lg:p-8 max-w-5xl mx-auto flex flex-col gap-8 pb-32 animate-in fade-in duration-300">
       
       <input type="file" accept=".json,application/json,text/plain,text/json,*/*" className="hidden" ref={yoinkFileRef} onChange={handleYoinkFile} />
-      <input type="file" accept=".json,application/json,text/plain,text/json,*/*" className="hidden" ref={restoreFileRef} onChange={handleRestoreFile} />
       <input type="file" accept=".zip,.xml,.xlsx,application/zip,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" ref={externalFileRef} onChange={handleExternalFile} />
 
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-black uppercase tracking-tight font-sans flex items-center gap-3"><Terminal className="w-8 h-8"/> Import Terminal</h1>
         <p className="font-mono text-xs opacity-60 uppercase tracking-widest">External archives, backups, and resolution queue • {importQueue.length} pending</p>
       </div>
-
-      {authMode === 'guest' && (
-        <div className="border border-info/40 bg-info/10 px-4 py-3 flex items-start gap-3 text-sm">
-          <ShieldAlert className="w-5 h-5 text-info shrink-0 mt-0.5" />
-          <div>
-            <div className="font-bold">Guest import sandbox</div>
-            <div className="text-xs text-base-content/65 mt-0.5">Queue and Library changes stay in this browser's Guest data. They are not uploaded or merged into a signed-in account.</div>
-          </div>
-        </div>
-      )}
 
       <section className="border border-base-300 bg-base-200 overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-base-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1008,17 +945,7 @@ export const ImportTerminal = () => {
             
             <div className="h-4 w-px bg-base-300 mx-2 hidden sm:block"></div>
             
-            <button onClick={() => restoreFileRef.current?.click()} disabled={isBatchCommitting || isAutoProcessing || isRestoring} className="btn btn-xs btn-outline rounded-none font-mono uppercase tracking-widest text-[10px]">
-              {isRestoring ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Upload className="w-3 h-3 mr-1" />} {isRestoring ? 'Restoring…' : 'Restore Library'}
-            </button>
-            <button onClick={handleExportLibrary} disabled={isBatchCommitting || isAutoProcessing} className="btn btn-xs btn-outline rounded-none font-mono uppercase tracking-widest text-[10px]">
-              <Save className="w-3 h-3 mr-1" /> Backup Library
-            </button>
-            {importQueue.length > 0 && (
-              <button onClick={handleExportQueue} disabled={isBatchCommitting || isAutoProcessing} className="btn btn-xs btn-outline rounded-none font-mono uppercase tracking-widest text-[10px]">
-                <Save className="w-3 h-3 mr-1" /> Backup Queue
-              </button>
-            )}
+            <LibraryBackupControls compact disabled={isBatchCommitting || isAutoProcessing} />
             {pendingItems.length > 0 && (
               <button onClick={async () => { if (await confirmAction({ title: 'Clear pending items?', message: 'Pending items are removed. Ready items are kept.', confirmLabel: 'Clear pending' })) clearPendingImportQueue(); }} disabled={isBatchCommitting || isAutoProcessing} className="btn btn-xs btn-outline border-warning text-warning hover:bg-warning hover:text-warning-content rounded-none font-mono uppercase tracking-widest text-[10px]">
                 <X className="w-3 h-3 mr-1" /> Clear Pending

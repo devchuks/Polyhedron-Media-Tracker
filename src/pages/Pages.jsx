@@ -2,7 +2,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from
 import { useParams, useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useMediaStore, useUIStore } from '../store/useMediaStore';
-import { MediaCard, MediaListRow, StarRating, getMediaTypeColors, SectionWrapper, TextBlockSkeleton, PillSkeleton, MetaItem, EpisodeCard, ImageWithFallback, getSubtype, CreativeTeamSection, UserActivitySection, GalleryAndLinks, ComicIssuesSection, formatFancyDate, formatProgressLabel, getStatusColor, stripHtml, resolveMediaImage, formatMarkdownLinks, MediaGridSkeleton, DetailSkeleton, UpdatingIndicator } from '../components/UI';
+import { MediaCard, MediaListRow, StarRating, getMediaTypeColors, SectionWrapper, PillSkeleton, MetaItem, EpisodeCard, ImageWithFallback, getSubtype, CreativeTeamSection, UserActivitySection, GalleryAndLinks, ComicIssuesSection, formatFancyDate, formatProgressLabel, getStatusColor, stripHtml, resolveMediaImage, formatMarkdownLinks, MediaGridSkeleton, DetailSkeleton, UpdatingIndicator } from '../components/UI';
+import { MediaDetailHeading, MediaDetailDescription } from '../components/MediaDetailOverview';
 import { Star, ArrowLeft, Loader2, Filter, PlayCircle, X, ExternalLink, ChevronLeft, ChevronRight, Edit3, Plus, ChevronDown, ChevronUp, Download, LayoutGrid, List, Compass, Search, CalendarDays, AlertTriangle, RefreshCw } from 'lucide-react';
 import { apiRegistry } from '../services/apiRegistry';
 import { normalizeProviderDetail, processDetailRaw } from '../utils/normalizers';
@@ -877,7 +878,6 @@ export const DetailView = () => {
 
   const validRels = raw.relations?.edges?.filter(e => ['ADAPTATION', 'SOURCE'].includes(e.relationType)) || [];
   const platforms = type === 'games' && raw.platforms ? raw.platforms.map(p => p.name || p.platform?.name).filter(Boolean) : raw.platforms?.map(p => p.platform?.name || p).filter(Boolean) || [];
-  const typeColors = getMediaTypeColors(type);
   const unifiedScore = normalizeProviderScore(type, raw, apiData.score);
   const vnLengthMap = ['', 'Very Short (< 2h)', 'Short (2 - 10h)', 'Medium (10 - 30h)', 'Long (30 - 50h)', 'Very Long (> 50h)'];
   const comicReadIssueIds = storeItem?.readIssueIds || [];
@@ -955,12 +955,11 @@ export const DetailView = () => {
 
         <div className={`flex-1 flex flex-col gap-4 lg:gap-5 min-w-0 w-full p-3 lg:p-5 ${hasBannerSurface ? 'bg-transparent' : 'bg-base-100'}`}>
           <div>
-            <div className="flex flex-row items-start justify-between gap-3 w-full">
-              <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black uppercase tracking-tight font-sans leading-none flex items-baseline gap-2 flex-wrap">
-                {titleText} <span className="text-xl lg:text-2xl xl:text-3xl font-medium text-base-content/60 tracking-normal">{apiData.year || raw.release_date?.substring(0,4) || raw.first_air_date?.substring(0,4) || raw.year_began || (raw.first_release_date ? new Date(raw.first_release_date * 1000).getFullYear() : '')}</span>
-              </h1>
-              <div className={`w-fit shrink-0 inline-flex items-center px-2 py-0.5 mt-1 text-[10px] font-mono font-bold tracking-[0.15em] uppercase border border-base-300 ${typeColors.bg} ${typeColors.textContent}`}>{getSubtype(type)}</div>
-            </div>
+            <MediaDetailHeading
+              title={titleText}
+              type={type}
+              year={apiData.year || raw.release_date?.substring(0,4) || raw.first_air_date?.substring(0,4) || raw.year_began || (raw.first_release_date ? new Date(raw.first_release_date * 1000).getFullYear() : '')}
+            />
             {/* A stored row already carries its basic metadata; only a bare preview waits on enrichment. */}
             {isDeepFetching && !raw.deepFetched && !storeItem ? (
               <div className="flex flex-wrap items-center gap-4 border-b border-base-300 pb-3 mt-3"><div className="h-3 w-24 bg-base-300 animate-pulse"></div><div className="h-3 w-32 bg-base-300 animate-pulse"></div><div className="h-3 w-20 bg-base-300 animate-pulse"></div><div className="h-3 w-28 bg-base-300 animate-pulse"></div></div>
@@ -990,12 +989,9 @@ export const DetailView = () => {
             )}
           </div>
 
-          <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-mono font-bold text-base-content/40 uppercase tracking-widest">Description</span>
-            {isDeepFetching && (!overviewText || overviewText.startsWith('First published in') || overviewText === 'No description available.') ? <TextBlockSkeleton /> : (
-               <div className="text-sm leading-relaxed text-base-content/80 font-sans whitespace-pre-wrap [&_a]:text-primary [&_a]:hover:text-primary/70 [&_a]:underline [&_a]:transition-colors" dangerouslySetInnerHTML={{ __html: overviewText?.startsWith('First published in') || !overviewText ? 'No descriptive data logged.' : formatMarkdownLinks(overviewText) }} />
-            )}
-          </div>
+          <MediaDetailDescription isLoading={isDeepFetching && (!overviewText || overviewText.startsWith('First published in') || overviewText === 'No description available.')}>
+            {overviewText && !overviewText.startsWith('First published in') && <div dangerouslySetInnerHTML={{ __html: formatMarkdownLinks(overviewText) }} />}
+          </MediaDetailDescription>
 
           <CreativeTeamSection type={type} raw={raw} isDeepFetching={isDeepFetching} genres={genres} platforms={platforms} />
           <UserActivitySection logs={itemLogs} />
