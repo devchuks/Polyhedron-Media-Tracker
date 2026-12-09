@@ -26,10 +26,7 @@ testfornow.env
 /supabase/staging-verification/
 /supabase/production-cutover/
 
-# Local agent instructions and internal project documentation
-/AGENTS.md
-/.claude/
-/CLAUDE.md
+# Internal project documentation
 /project-docs/
 /DOMAIN_ROLLBACK.md
 
